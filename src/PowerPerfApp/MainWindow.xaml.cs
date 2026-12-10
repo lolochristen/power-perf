@@ -43,7 +43,7 @@ public sealed partial class MainWindow : Window
 
         InitializeComponent();
 
-        ResizeWindow(540, 1040);
+        ResizeWindow(540, 1110);
         ExtendsContentIntoTitleBar = true;
 
         this.Closed += OnWindowClosed;
@@ -71,6 +71,8 @@ public sealed partial class MainWindow : Window
         _service.StartMonitoring();
         ThresholdSlider.ValueChanged += ThresholdSlider_ValueChanged;
         ToggleDelaySlider.ValueChanged += ToggleDelaySlider_ValueChanged;
+
+        InitStartAtLoginToggle();
     }
 
     // ── tray menu ───────────────────────────────────────────────────────────────
@@ -278,6 +280,40 @@ public sealed partial class MainWindow : Window
     }
 
     private static string FormatDelay(int ms) => $"{ms} ms";
+
+    // ── start at login ───────────────────────────────────────────────────────────
+
+    private void InitStartAtLoginToggle()
+    {
+        if (!StartupRegistration.IsSupported)
+        {
+            StartAtLoginToggle.IsEnabled = false;
+            StartAtLoginHint.Visibility = Visibility.Visible;
+            return;
+        }
+
+        try { StartAtLoginToggle.IsOn = StartupRegistration.Default.IsEnabledFor(Environment.ProcessPath!); }
+        catch { StartAtLoginToggle.IsOn = false; }
+        StartAtLoginToggle.Toggled += StartAtLoginToggle_Toggled;
+    }
+
+    private void StartAtLoginToggle_Toggled(object sender, RoutedEventArgs e)
+    {
+        try
+        {
+            if (StartAtLoginToggle.IsOn)
+                StartupRegistration.Default.Enable(Environment.ProcessPath!);
+            else
+                StartupRegistration.Default.Disable();
+        }
+        catch
+        {
+            // Couldn't write the registry: put the switch back so it reflects reality.
+            StartAtLoginToggle.Toggled -= StartAtLoginToggle_Toggled;
+            StartAtLoginToggle.IsOn = !StartAtLoginToggle.IsOn;
+            StartAtLoginToggle.Toggled += StartAtLoginToggle_Toggled;
+        }
+    }
 
     // ── tooltip ──────────────────────────────────────────────────────────────────
 
