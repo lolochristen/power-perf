@@ -43,7 +43,7 @@ public sealed partial class MainWindow : Window
 
         InitializeComponent();
 
-        ResizeWindow(540, 980);
+        ResizeWindow(540, 1040);
         ExtendsContentIntoTitleBar = true;
 
         this.Closed += OnWindowClosed;
@@ -240,6 +240,11 @@ public sealed partial class MainWindow : Window
             ? $"{status.EffectiveGHz:F2} / {status.MaxGHz:F2} GHz"
             : "—";
 
+        // CPU temperature
+        CpuTempPanel.Visibility = status.CpuTempC.HasValue ? Visibility.Visible : Visibility.Collapsed;
+        if (status.CpuTempC is double tempC)
+            CpuTempText.Text = FormatTemp(tempC);
+
         // Boost done notification
         double secSince = (DateTime.UtcNow - _lastBoostDoneAt).TotalSeconds;
         bool showBoost  = secSince < BoostDoneShowSec && _lastBoostDoneAt != DateTime.MinValue;
@@ -287,8 +292,11 @@ public sealed partial class MainWindow : Window
             _                                 => "Unknown"
         };
         var flag = status.IsToggling ? " ⚡" : "";
-        return $"PowerPerf{flag}\n{src} | {mode}\nCPU {status.EffectiveGHz:F2} / {status.MaxGHz:F2} GHz";
+        var temp = status.CpuTempC is double t ? $" | {FormatTemp(t)}" : "";
+        return $"PowerPerf{flag}\n{src} | {mode}\nCPU {status.EffectiveGHz:F2} / {status.MaxGHz:F2} GHz{temp}";
     }
+
+    private static string FormatTemp(double celsius) => $"≈ {celsius:F0} °C";
 
     // ── helpers ──────────────────────────────────────────────────────────────────
 

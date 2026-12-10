@@ -143,6 +143,14 @@
                     </Grid>
                 </Border>
 
+                <!-- CPU temperature (ACPI thermal zone; hidden if unavailable) -->
+                <Border x:Name="CpuTempPanel" CornerRadius="8" Padding="14,10" Background="#18FFFFFF" Visibility="Collapsed">
+                    <Grid>
+                        <TextBlock Text="CPU Temp" Opacity="0.55" FontSize="12" VerticalAlignment="Center" />
+                        <TextBlock x:Name="CpuTempText" HorizontalAlignment="Right" FontWeight="SemiBold" Text="—" />
+                    </Grid>
+                </Border>
+
                 <!-- Threshold (editable) -->
                 <Border CornerRadius="8" Padding="14,12" Background="#18FFFFFF">
                     <StackPanel Spacing="6">
