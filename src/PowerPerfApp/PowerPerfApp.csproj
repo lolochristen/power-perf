@@ -61,4 +61,14 @@
     <PublishTrimmed Condition="'$(Configuration)' == 'Debug'">False</PublishTrimmed>
     <PublishTrimmed Condition="'$(Configuration)' != 'Debug'">True</PublishTrimmed>
   </PropertyGroup>
+
+  <!--
+    `dotnet publish` produces a plain folder (see Properties\PublishProfiles), which runs
+    unpackaged. Without these the Windows App SDK auto-initializer expects package identity
+    and the app crashes at startup with REGDB_E_CLASSNOTREG. Builds/F5 stay MSIX-packaged.
+  -->
+  <PropertyGroup Condition="'$(_IsPublishing)' == 'true'">
+    <WindowsPackageType>None</WindowsPackageType>
+    <WindowsAppSDKSelfContained>true</WindowsAppSDKSelfContained>
+  </PropertyGroup>
 </Project>
