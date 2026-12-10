@@ -167,6 +167,30 @@
                     </StackPanel>
                 </Border>
 
+                <!-- Toggle delay (editable) -->
+                <Border CornerRadius="8" Padding="14,12" Background="#18FFFFFF">
+                    <StackPanel Spacing="6">
+                        <Grid>
+                            <TextBlock
+                                Text="Switch Delay"
+                                Opacity="0.55" FontSize="12"
+                                VerticalAlignment="Center" />
+                            <TextBlock
+                                x:Name="ToggleDelayText"
+                                HorizontalAlignment="Right"
+                                FontWeight="SemiBold"
+                                Text="—" />
+                        </Grid>
+                        <Slider
+                            x:Name="ToggleDelaySlider"
+                            Minimum="100"
+                            Maximum="2000"
+                            StepFrequency="50"
+                            TickFrequency="250"
+                            TickPlacement="Outside"/>
+                    </StackPanel>
+                </Border>
+
             </StackPanel>
         </Grid>
     </Grid>

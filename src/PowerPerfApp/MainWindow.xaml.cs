@@ -39,10 +39,11 @@ public sealed partial class MainWindow : Window
     {
         // Load persisted threshold
         _service.ThresholdGHz = AppSettings.ThresholdGHz;
+        _service.ToggleDelayMs = AppSettings.ToggleDelayMs;
 
         InitializeComponent();
 
-        ResizeWindow(540, 880);
+        ResizeWindow(540, 980);
         ExtendsContentIntoTitleBar = true;
 
         this.Closed += OnWindowClosed;
@@ -51,6 +52,9 @@ public sealed partial class MainWindow : Window
         HideWindowImmediate();
 
         ThresholdText.Text    = FormatThreshold(_service.ThresholdGHz);
+        ToggleDelaySlider.Value = Math.Clamp(_service.ToggleDelayMs,
+            ToggleDelaySlider.Minimum, ToggleDelaySlider.Maximum);
+        ToggleDelayText.Text  = FormatDelay(_service.ToggleDelayMs);
 
         // Query CPU max GHz on a background thread, then set slider bounds + value.
         _ = System.Threading.Tasks.Task.Run(() =>
@@ -66,6 +70,7 @@ public sealed partial class MainWindow : Window
         _service.StatusChanged += OnStatusChanged;
         _service.StartMonitoring();
         ThresholdSlider.ValueChanged += ThresholdSlider_ValueChanged;
+        ToggleDelaySlider.ValueChanged += ToggleDelaySlider_ValueChanged;
     }
 
     // ── tray menu ───────────────────────────────────────────────────────────────
@@ -255,6 +260,19 @@ public sealed partial class MainWindow : Window
     }
 
     private static string FormatThreshold(double ghz) => $"{ghz:F1} GHz";
+
+    // ── toggle delay slider ──────────────────────────────────────────────────────
+
+    private void ToggleDelaySlider_ValueChanged(object sender,
+        Microsoft.UI.Xaml.Controls.Primitives.RangeBaseValueChangedEventArgs e)
+    {
+        int val = (int)Math.Round(e.NewValue);
+        _service.ToggleDelayMs = val;
+        AppSettings.ToggleDelayMs = val;
+        ToggleDelayText.Text = FormatDelay(val);
+    }
+
+    private static string FormatDelay(int ms) => $"{ms} ms";
 
     // ── tooltip ──────────────────────────────────────────────────────────────────
 

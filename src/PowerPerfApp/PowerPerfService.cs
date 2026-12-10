@@ -31,6 +31,9 @@ public sealed class PowerPerfService : IDisposable
 
     public const double FallbackThresholdGHz = 1.0;
     public double ThresholdGHz { get; set; } = FallbackThresholdGHz;
+    public const int FallbackToggleDelayMs = 500;
+    /// <summary>Time spent in Balanced before switching back to Best Performance.</summary>
+    public int ToggleDelayMs { get; set; } = FallbackToggleDelayMs;
     private const int IntervalMs = 5000;
     private const int CooldownMs = 15000;
 
@@ -148,7 +151,7 @@ public sealed class PowerPerfService : IDisposable
     private async Task ToggleBoostAsync(CancellationToken ct)
     {
         PowerSetActiveOverlayScheme(GuidBalanced);
-        await Task.Delay(200, ct).ConfigureAwait(false);
+        await Task.Delay(Math.Max(0, ToggleDelayMs), ct).ConfigureAwait(false);
         PowerSetActiveOverlayScheme(GuidBestPerformance);
     }
 
