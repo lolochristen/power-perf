@@ -143,6 +143,14 @@
                     </Grid>
                 </Border>
 
+                <!-- CPU temperature (ACPI thermal zone; hidden if unavailable) -->
+                <Border x:Name="CpuTempPanel" CornerRadius="8" Padding="14,10" Background="#18FFFFFF" Visibility="Collapsed">
+                    <Grid>
+                        <TextBlock Text="CPU Temp" Opacity="0.55" FontSize="12" VerticalAlignment="Center" />
+                        <TextBlock x:Name="CpuTempText" HorizontalAlignment="Right" FontWeight="SemiBold" Text="—" />
+                    </Grid>
+                </Border>
+
                 <!-- Threshold (editable) -->
                 <Border CornerRadius="8" Padding="14,12" Background="#18FFFFFF">
                     <StackPanel Spacing="6">
@@ -165,6 +173,50 @@
                             TickFrequency="0.5"
                             TickPlacement="Outside"/>
                     </StackPanel>
+                </Border>
+
+                <!-- Toggle delay (editable) -->
+                <Border CornerRadius="8" Padding="14,12" Background="#18FFFFFF">
+                    <StackPanel Spacing="6">
+                        <Grid>
+                            <TextBlock
+                                Text="Switch Delay"
+                                Opacity="0.55" FontSize="12"
+                                VerticalAlignment="Center" />
+                            <TextBlock
+                                x:Name="ToggleDelayText"
+                                HorizontalAlignment="Right"
+                                FontWeight="SemiBold"
+                                Text="—" />
+                        </Grid>
+                        <Slider
+                            x:Name="ToggleDelaySlider"
+                            Minimum="100"
+                            Maximum="2000"
+                            StepFrequency="50"
+                            TickFrequency="250"
+                            TickPlacement="Outside"/>
+                    </StackPanel>
+                </Border>
+
+                <!-- Start at login (only for the unpackaged/published app) -->
+                <Border CornerRadius="8" Padding="14,6" Background="#18FFFFFF">
+                    <Grid>
+                        <StackPanel VerticalAlignment="Center">
+                            <TextBlock Text="Start at login" Opacity="0.55" FontSize="12" />
+                            <TextBlock
+                                x:Name="StartAtLoginHint"
+                                Opacity="0.4" FontSize="11"
+                                TextWrapping="Wrap"
+                                Visibility="Collapsed"
+                                Text="Available in the published app only" />
+                        </StackPanel>
+                        <ToggleSwitch
+                            x:Name="StartAtLoginToggle"
+                            HorizontalAlignment="Right"
+                            MinWidth="0"
+                            OnContent="" OffContent="" />
+                    </Grid>
                 </Border>
 
             </StackPanel>

@@ -18,6 +18,8 @@
   -->
   <ItemGroup>
     <Compile Include="..\..\src\PowerPerfApp\PowerPerfService.cs" Link="PowerPerfService.cs" />
+    <Compile Include="..\..\src\PowerPerfApp\AppSettings.cs" Link="AppSettings.cs" />
+    <Compile Include="..\..\src\PowerPerfApp\StartupRegistration.cs" Link="StartupRegistration.cs" />
   </ItemGroup>
 
   <ItemGroup>

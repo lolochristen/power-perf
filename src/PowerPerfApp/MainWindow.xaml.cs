@@ -39,10 +39,11 @@ public sealed partial class MainWindow : Window
     {
         // Load persisted threshold
         _service.ThresholdGHz = AppSettings.ThresholdGHz;
+        _service.ToggleDelayMs = AppSettings.ToggleDelayMs;
 
         InitializeComponent();
 
-        ResizeWindow(540, 880);
+        ResizeWindow(540, 1110);
         ExtendsContentIntoTitleBar = true;
 
         this.Closed += OnWindowClosed;
@@ -51,6 +52,9 @@ public sealed partial class MainWindow : Window
         HideWindowImmediate();
 
         ThresholdText.Text    = FormatThreshold(_service.ThresholdGHz);
+        ToggleDelaySlider.Value = Math.Clamp(_service.ToggleDelayMs,
+            ToggleDelaySlider.Minimum, ToggleDelaySlider.Maximum);
+        ToggleDelayText.Text  = FormatDelay(_service.ToggleDelayMs);
 
         // Query CPU max GHz on a background thread, then set slider bounds + value.
         _ = System.Threading.Tasks.Task.Run(() =>
@@ -66,6 +70,9 @@ public sealed partial class MainWindow : Window
         _service.StatusChanged += OnStatusChanged;
         _service.StartMonitoring();
         ThresholdSlider.ValueChanged += ThresholdSlider_ValueChanged;
+        ToggleDelaySlider.ValueChanged += ToggleDelaySlider_ValueChanged;
+
+        InitStartAtLoginToggle();
     }
 
     // ── tray menu ───────────────────────────────────────────────────────────────
@@ -235,6 +242,11 @@ public sealed partial class MainWindow : Window
             ? $"{status.EffectiveGHz:F2} / {status.MaxGHz:F2} GHz"
             : "—";
 
+        // CPU temperature
+        CpuTempPanel.Visibility = status.CpuTempC.HasValue ? Visibility.Visible : Visibility.Collapsed;
+        if (status.CpuTempC is double tempC)
+            CpuTempText.Text = FormatTemp(tempC);
+
         // Boost done notification
         double secSince = (DateTime.UtcNow - _lastBoostDoneAt).TotalSeconds;
         bool showBoost  = secSince < BoostDoneShowSec && _lastBoostDoneAt != DateTime.MinValue;
@@ -256,6 +268,53 @@ public sealed partial class MainWindow : Window
 
     private static string FormatThreshold(double ghz) => $"{ghz:F1} GHz";
 
+    // ── toggle delay slider ──────────────────────────────────────────────────────
+
+    private void ToggleDelaySlider_ValueChanged(object sender,
+        Microsoft.UI.Xaml.Controls.Primitives.RangeBaseValueChangedEventArgs e)
+    {
+        int val = (int)Math.Round(e.NewValue);
+        _service.ToggleDelayMs = val;
+        AppSettings.ToggleDelayMs = val;
+        ToggleDelayText.Text = FormatDelay(val);
+    }
+
+    private static string FormatDelay(int ms) => $"{ms} ms";
+
+    // ── start at login ───────────────────────────────────────────────────────────
+
+    private void InitStartAtLoginToggle()
+    {
+        if (!StartupRegistration.IsSupported)
+        {
+            StartAtLoginToggle.IsEnabled = false;
+            StartAtLoginHint.Visibility = Visibility.Visible;
+            return;
+        }
+
+        try { StartAtLoginToggle.IsOn = StartupRegistration.Default.IsEnabledFor(Environment.ProcessPath!); }
+        catch { StartAtLoginToggle.IsOn = false; }
+        StartAtLoginToggle.Toggled += StartAtLoginToggle_Toggled;
+    }
+
+    private void StartAtLoginToggle_Toggled(object sender, RoutedEventArgs e)
+    {
+        try
+        {
+            if (StartAtLoginToggle.IsOn)
+                StartupRegistration.Default.Enable(Environment.ProcessPath!);
+            else
+                StartupRegistration.Default.Disable();
+        }
+        catch
+        {
+            // Couldn't write the registry: put the switch back so it reflects reality.
+            StartAtLoginToggle.Toggled -= StartAtLoginToggle_Toggled;
+            StartAtLoginToggle.IsOn = !StartAtLoginToggle.IsOn;
+            StartAtLoginToggle.Toggled += StartAtLoginToggle_Toggled;
+        }
+    }
+
     // ── tooltip ──────────────────────────────────────────────────────────────────
 
     private static string BuildTooltip(PowerStatus status)
@@ -269,8 +328,11 @@ public sealed partial class MainWindow : Window
             _                                 => "Unknown"
         };
         var flag = status.IsToggling ? " ⚡" : "";
-        return $"PowerPerf{flag}\n{src} | {mode}\nCPU {status.EffectiveGHz:F2} / {status.MaxGHz:F2} GHz";
+        var temp = status.CpuTempC is double t ? $" | {FormatTemp(t)}" : "";
+        return $"PowerPerf{flag}\n{src} | {mode}\nCPU {status.EffectiveGHz:F2} / {status.MaxGHz:F2} GHz{temp}";
     }
+
+    private static string FormatTemp(double celsius) => $"≈ {celsius:F0} °C";
 
     // ── helpers ──────────────────────────────────────────────────────────────────
 

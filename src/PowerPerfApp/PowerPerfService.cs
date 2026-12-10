@@ -21,7 +21,8 @@ public sealed record PowerStatus(
     PowerModeType PowerMode,
     double EffectiveGHz,
     double MaxGHz,
-    bool IsToggling);
+    bool IsToggling,
+    double? CpuTempC = null);
 
 public sealed class PowerPerfService : IDisposable
 {
@@ -31,10 +32,14 @@ public sealed class PowerPerfService : IDisposable
 
     public const double FallbackThresholdGHz = 1.0;
     public double ThresholdGHz { get; set; } = FallbackThresholdGHz;
+    public const int FallbackToggleDelayMs = 500;
+    /// <summary>Time spent in Balanced before switching back to Best Performance.</summary>
+    public int ToggleDelayMs { get; set; } = FallbackToggleDelayMs;
     private const int IntervalMs = 5000;
     private const int CooldownMs = 15000;
 
     private PerformanceCounter _perfCounter;
+    private PerformanceCounter[]? _tempCounters;
     private CancellationTokenSource? _cts;
     private DateTime _lastToggle = DateTime.MinValue;
     private double _cachedMaxGHz;
@@ -102,6 +107,50 @@ public sealed class PowerPerfService : IDisposable
         }
     }
 
+    private const string ThermalCategory = "Thermal Zone Information";
+
+    private static PerformanceCounter[] CreateTempCounters()
+    {
+        if (!PerformanceCounterCategory.Exists(ThermalCategory))
+            return [];
+        var instances = new PerformanceCounterCategory(ThermalCategory).GetInstanceNames();
+        var counters = new PerformanceCounter[instances.Length];
+        for (int i = 0; i < instances.Length; i++)
+            counters[i] = new PerformanceCounter(ThermalCategory, "Temperature", instances[i], readOnly: true);
+        return counters;
+    }
+
+    /// <summary>
+    /// Reads the hottest ACPI thermal zone in °C, or null if the machine exposes none.
+    /// This is a firmware thermal-zone reading (no admin needed), usually near the CPU
+    /// but not the exact die temperature. Counters are recreated on failure, as for
+    /// <see cref="ReadProcessorPerformancePercent"/>.
+    /// </summary>
+    private double? ReadCpuTempC()
+    {
+        try
+        {
+            _tempCounters ??= CreateTempCounters();
+            double maxKelvin = 0;
+            foreach (var c in _tempCounters)
+                maxKelvin = Math.Max(maxKelvin, c.NextValue());
+            return maxKelvin > 0 ? maxKelvin - 273.15 : null;
+        }
+        catch
+        {
+            DisposeTempCounters();
+            return null;
+        }
+    }
+
+    private void DisposeTempCounters()
+    {
+        if (_tempCounters is null) return;
+        foreach (var c in _tempCounters)
+            try { c.Dispose(); } catch { }
+        _tempCounters = null;
+    }
+
     public void StartMonitoring()
     {
         _cts = new CancellationTokenSource();
@@ -148,7 +197,7 @@ public sealed class PowerPerfService : IDisposable
     private async Task ToggleBoostAsync(CancellationToken ct)
     {
         PowerSetActiveOverlayScheme(GuidBalanced);
-        await Task.Delay(200, ct).ConfigureAwait(false);
+        await Task.Delay(Math.Max(0, ToggleDelayMs), ct).ConfigureAwait(false);
         PowerSetActiveOverlayScheme(GuidBestPerformance);
     }
 
@@ -165,7 +214,9 @@ public sealed class PowerPerfService : IDisposable
         double maxGHz = GetMaxClockGHz();
         double effectiveGHz = maxGHz * perfPct / 100.0;
 
-        return new PowerStatus(isOnAc, batteryPct, mode, effectiveGHz, maxGHz, _isToggling);
+        double? tempC = ReadCpuTempC();
+
+        return new PowerStatus(isOnAc, batteryPct, mode, effectiveGHz, maxGHz, _isToggling, tempC);
     }
 
     public double GetMaxClockGHz()
@@ -220,5 +271,6 @@ public sealed class PowerPerfService : IDisposable
     {
         _cts?.Cancel();
         _perfCounter.Dispose();
+        DisposeTempCounters();
     }
 }
